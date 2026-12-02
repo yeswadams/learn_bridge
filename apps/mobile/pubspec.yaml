@@ -10,7 +10,7 @@ dependencies:
   flutter:
     sdk: flutter
   # Go Router
-  go_router: ^14.0.0
+  go_router: ^18.1.5
   
   provider: ^6.1.2       # Ensure provider is here
   
