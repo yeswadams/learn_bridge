@@ -1,9 +1,28 @@
-#ide
-.vscode
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.coverage
 
-#type checker
-.mypy_cache
-
-# virtual environment
-.venv
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins*
+build/
+*.iml
+.idea/
 .vscode/
+
+# Android / iOS
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+*.jks
+**/ios/Pods/
+**/ios/.symlinks/
+
+# OS
+.DS_Store
