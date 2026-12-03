@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:learn_bridge/features/onboarding/presentation/widgets/header_section.dart';
 import 'package:learn_bridge/features/onboarding/presentation/widgets/hero_image_section.dart';
 import 'package:learn_bridge/features/onboarding/presentation/widgets/primary_action_button.dart';
