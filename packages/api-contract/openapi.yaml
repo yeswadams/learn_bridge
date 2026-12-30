@@ -78,6 +78,8 @@ paths:
                     version: 1.0.0
         '503':
           $ref: '#/components/responses/ServiceUnavailable'
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
   /auth/register:
     post:
@@ -300,6 +302,8 @@ paths:
                     perPage: 20
                     totalItems: 1
                     totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
   /categories/{categoryId}:
     get:
@@ -396,6 +400,8 @@ paths:
                     perPage: 20
                     totalItems: 1
                     totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
 
   /courses/{courseId}:
     get:
