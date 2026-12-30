@@ -1,5 +1,1520 @@
-openapi: 3.0.3
+openapi: 3.1.0
+
 info:
-  title: LearnBridge BFF Mobile API
-  version: 0.1.0
-paths: {}
+  title: LearnBridge API
+  version: 1.0.0
+  summary: API for the LearnBridge learning management platform.
+  description: |
+    Contract for the LearnBridge mobile application and supporting clients.
+
+    The API uses JSON over HTTPS, bearer JWT authentication, ISO 8601 timestamps,
+    UUID resource identifiers, and consistent success and error response envelopes.
+
+    This specification is the contract for client and server implementation.
+    Production readiness still requires validating the contract against the
+    implemented business rules, security policies, deployment topology, and
+    operational requirements.
+  termsOfService: https://learnbridge.com/terms
+  contact:
+    name: LearnBridge API Support
+    url: https://learnbridge.com/support
+    email: support@learnbridge.com
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+
+servers:
+  - url: http://localhost:4010/v1
+    description: Local OpenAPI mock server
+  - url: http://localhost:5000/v1
+    description: Local Flask development server
+  - url: https://api.learnbridge.com/v1
+    description: Production API
+
+tags:
+  - name: System
+    description: Service health and operational status.
+  - name: Authentication
+    description: Account registration, sign-in, token lifecycle, and sign-out.
+  - name: Profile
+    description: Current user's profile and account settings.
+  - name: Categories
+    description: Course category discovery.
+  - name: Courses
+    description: Course discovery and course details.
+  - name: Lessons
+    description: Course lesson content.
+  - name: Enrollments
+    description: User course enrollments.
+  - name: Progress
+    description: Learning progress and lesson completion.
+  - name: Quizzes
+    description: Quiz content and submissions.
+  - name: Certificates
+    description: Course completion certificates.
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [System]
+      summary: Check API health
+      operationId: getHealth
+      security: []
+      responses:
+        '200':
+          description: API is healthy.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              examples:
+                healthy:
+                  value:
+                    status: healthy
+                    timestamp: '2026-12-30T11:00:00Z'
+                    version: 1.0.0
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register a learner account
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              firstName: Amina
+              lastName: Otieno
+              email: amina.otieno@example.com
+              password: StrongPassword123!
+      responses:
+        '201':
+          description: Account created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+              examples:
+                registered:
+                  value:
+                    data:
+                      user:
+                        id: 550e8400-e29b-41d4-a716-446655440000
+                        firstName: Amina
+                        lastName: Otieno
+                        fullName: Amina Otieno
+                        email: amina.otieno@example.com
+                        role: learner
+                        avatarUrl: null
+                        createdAt: '2026-12-30T11:00:00Z'
+                        updatedAt: '2026-12-30T11:00:00Z'
+                      tokens:
+                        accessToken: eyJhbGciOiJIUzI1NiJ9.example.access
+                        refreshToken: eyJhbGciOiJIUzI1NiJ9.example.refresh
+                        tokenType: Bearer
+                        expiresIn: 900
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          description: An account with this email already exists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error:
+                  code: EMAIL_ALREADY_EXISTS
+                  message: An account with this email already exists.
+                  details: []
+                  requestId: req_01JEXAMPLE0000000000000000
+
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Authenticate a learner
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: amina.otieno@example.com
+              password: StrongPassword123!
+      responses:
+        '200':
+          description: Authentication successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/refresh:
+    post:
+      tags: [Authentication]
+      summary: Refresh an access token
+      operationId: refreshToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '200':
+          description: Tokens refreshed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      summary: Revoke the current refresh token
+      operationId: logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+      responses:
+        '204':
+          description: Session revoked successfully.
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me:
+    get:
+      tags: [Profile]
+      summary: Get the authenticated user's profile
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current user profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+              example:
+                data:
+                  id: 550e8400-e29b-41d4-a716-446655440000
+                  firstName: Amina
+                  lastName: Otieno
+                  fullName: Amina Otieno
+                  email: amina.otieno@example.com
+                  role: learner
+                  avatarUrl: null
+                  createdAt: '2026-12-30T11:00:00Z'
+                  updatedAt: '2026-12-30T11:00:00Z'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    patch:
+      tags: [Profile]
+      summary: Update the authenticated user's profile
+      operationId: updateCurrentUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profile updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List course categories
+      operationId: listCategories
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: search
+          in: query
+          description: Search category names and descriptions.
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        '200':
+          description: Categories retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryListResponse'
+              example:
+                data:
+                  - id: 650e8400-e29b-41d4-a716-446655440000
+                    name: Software Development
+                    slug: software-development
+                    description: Learn programming and software engineering.
+                    imageUrl: https://cdn.learnbridge.com/categories/software.jpg
+                    courseCount: 18
+                meta:
+                  pagination:
+                    page: 1
+                    perPage: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /categories/{categoryId}:
+    get:
+      tags: [Categories]
+      summary: Get a category
+      operationId: getCategory
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+      responses:
+        '200':
+          description: Category retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Category'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /courses:
+    get:
+      tags: [Courses]
+      summary: List and search published courses
+      operationId: listCourses
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: search
+          in: query
+          description: Search course titles, summaries, and instructor names.
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 120
+        - name: categoryId
+          in: query
+          description: Filter by category UUID.
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - name: level
+          in: query
+          description: Filter by course difficulty.
+          required: false
+          schema:
+            $ref: '#/components/schemas/CourseLevel'
+        - name: sort
+          in: query
+          description: Sort order for course results.
+          required: false
+          schema:
+            type: string
+            enum: [newest, oldest, title_asc, title_desc, popular]
+            default: newest
+      responses:
+        '200':
+          description: Courses retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseListResponse'
+              example:
+                data:
+                  - id: 550e8400-e29b-41d4-a716-446655440000
+                    title: Systems Engineering with Python
+                    slug: systems-engineering-with-python
+                    summary: Learn practical systems engineering using Python.
+                    description: A structured introduction to systems engineering.
+                    thumbnailUrl: https://cdn.learnbridge.com/courses/python-systems.jpg
+                    level: intermediate
+                    language: en
+                    durationMinutes: 720
+                    instructor:
+                      id: 750e8400-e29b-41d4-a716-446655440000
+                      fullName: Adam Yeswa
+                      avatarUrl: null
+                    category:
+                      id: 650e8400-e29b-41d4-a716-446655440000
+                      name: Software Development
+                      slug: software-development
+                    lessonCount: 24
+                    enrollmentCount: 320
+                    publishedAt: '2026-11-15T09:00:00Z'
+                meta:
+                  pagination:
+                    page: 1
+                    perPage: 20
+                    totalItems: 1
+                    totalPages: 1
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /courses/{courseId}:
+    get:
+      tags: [Courses]
+      summary: Get course details
+      operationId: getCourse
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: Course details retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/CourseDetail'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /courses/{courseId}/lessons:
+    get:
+      tags: [Lessons]
+      summary: List lessons in a course
+      operationId: listCourseLessons
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        '200':
+          description: Course lessons retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /lessons/{lessonId}:
+    get:
+      tags: [Lessons]
+      summary: Get lesson content
+      operationId: getLesson
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      responses:
+        '200':
+          description: Lesson content retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LessonDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /enrollments:
+    get:
+      tags: [Enrollments]
+      summary: List the current user's enrollments
+      operationId: listMyEnrollments
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+        - name: status
+          in: query
+          description: Filter enrollments by status.
+          required: false
+          schema:
+            $ref: '#/components/schemas/EnrollmentStatus'
+      responses:
+        '200':
+          description: Enrollments retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    post:
+      tags: [Enrollments]
+      summary: Enroll in a course
+      operationId: createEnrollment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEnrollmentRequest'
+      responses:
+        '201':
+          description: Enrollment created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Enrollment'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: User is already enrolled in this course.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /enrollments/{enrollmentId}:
+    get:
+      tags: [Enrollments]
+      summary: Get an enrollment
+      operationId: getEnrollment
+      parameters:
+        - $ref: '#/components/parameters/EnrollmentId'
+      responses:
+        '200':
+          description: Enrollment retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Enrollment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /progress:
+    get:
+      tags: [Progress]
+      summary: Get the current user's learning progress
+      operationId: getMyProgress
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        '200':
+          description: Learning progress retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProgressListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /progress/lessons/{lessonId}:
+    put:
+      tags: [Progress]
+      summary: Record lesson progress
+      operationId: updateLessonProgress
+      parameters:
+        - $ref: '#/components/parameters/LessonId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateLessonProgressRequest'
+            example:
+              status: completed
+              progressPercent: 100
+              lastPositionSeconds: 840
+      responses:
+        '200':
+          description: Lesson progress updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LessonProgress'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /courses/{courseId}/quizzes:
+    get:
+      tags: [Quizzes]
+      summary: List quizzes for a course
+      operationId: listCourseQuizzes
+      parameters:
+        - $ref: '#/components/parameters/CourseId'
+      responses:
+        '200':
+          description: Quizzes retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /quizzes/{quizId}:
+    get:
+      tags: [Quizzes]
+      summary: Get quiz questions
+      operationId: getQuiz
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      responses:
+        '200':
+          description: Quiz retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Quiz'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /quizzes/{quizId}/attempts:
+    post:
+      tags: [Quizzes]
+      summary: Submit a quiz attempt
+      operationId: submitQuizAttempt
+      parameters:
+        - $ref: '#/components/parameters/QuizId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitQuizAttemptRequest'
+            example:
+              answers:
+                - questionId: 850e8400-e29b-41d4-a716-446655440000
+                  selectedOptionIds:
+                    - 950e8400-e29b-41d4-a716-446655440000
+      responses:
+        '201':
+          description: Quiz attempt submitted and graded.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/QuizAttemptResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Quiz attempt cannot be submitted in its current state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /certificates:
+    get:
+      tags: [Certificates]
+      summary: List the current user's certificates
+      operationId: listMyCertificates
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/PerPageParam'
+      responses:
+        '200':
+          description: Certificates retrieved.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CertificateListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /certificates/{certificateId}:
+    get:
+      tags: [Certificates]
+      summary: Get a certificate
+      operationId: getCertificate
+      parameters:
+        - $ref: '#/components/parameters/CertificateId'
+      responses:
+        '200':
+          description: Certificate retrieved.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Certificate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token issued by the LearnBridge authentication endpoints.
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      description: One-based page number.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    PerPageParam:
+      name: perPage
+      in: query
+      description: Number of records per page.
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    CourseId:
+      name: courseId
+      in: path
+      required: true
+      description: Course UUID.
+      schema:
+        type: string
+        format: uuid
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      description: Category UUID.
+      schema:
+        type: string
+        format: uuid
+    LessonId:
+      name: lessonId
+      in: path
+      required: true
+      description: Lesson UUID.
+      schema:
+        type: string
+        format: uuid
+    EnrollmentId:
+      name: enrollmentId
+      in: path
+      required: true
+      description: Enrollment UUID.
+      schema:
+        type: string
+        format: uuid
+    QuizId:
+      name: quizId
+      in: path
+      required: true
+      description: Quiz UUID.
+      schema:
+        type: string
+        format: uuid
+    CertificateId:
+      name: certificateId
+      in: path
+      required: true
+      description: Certificate UUID.
+      schema:
+        type: string
+        format: uuid
+
+  schemas:
+    HealthResponse:
+      type: object
+      required: [status, timestamp, version]
+      properties:
+        status:
+          type: string
+          const: healthy
+        timestamp:
+          type: string
+          format: date-time
+        version:
+          type: string
+
+    RegisterRequest:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email, password]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          format: password
+          minLength: 12
+          maxLength: 128
+
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 128
+
+    RefreshTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+          const: Bearer
+        expiresIn:
+          type: integer
+          description: Access token lifetime in seconds.
+          minimum: 1
+
+    User:
+      type: object
+      required: [id, firstName, lastName, fullName, email, role, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        firstName:
+          type: string
+        lastName:
+          type: string
+        fullName:
+          type: string
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [learner, instructor, administrator]
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [user, tokens]
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            tokens:
+              $ref: '#/components/schemas/TokenPair'
+
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+
+    Category:
+      type: object
+      required: [id, name, slug, courseCount]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: [string, 'null']
+        imageUrl:
+          type: [string, 'null']
+          format: uri
+        courseCount:
+          type: integer
+          minimum: 0
+
+    CourseLevel:
+      type: string
+      enum: [beginner, intermediate, advanced, all_levels]
+
+    InstructorSummary:
+      type: object
+      required: [id, fullName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        avatarUrl:
+          type: [string, 'null']
+          format: uri
+
+    CategorySummary:
+      type: object
+      required: [id, name, slug]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          type: string
+
+    Course:
+      type: object
+      required:
+        - id
+        - title
+        - slug
+        - summary
+        - level
+        - language
+        - durationMinutes
+        - instructor
+        - category
+        - lessonCount
+        - enrollmentCount
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        slug:
+          type: string
+        summary:
+          type: string
+          maxLength: 500
+        description:
+          type: [string, 'null']
+        thumbnailUrl:
+          type: [string, 'null']
+          format: uri
+        level:
+          $ref: '#/components/schemas/CourseLevel'
+        language:
+          type: string
+          minLength: 2
+          maxLength: 10
+          example: en
+        durationMinutes:
+          type: integer
+          minimum: 0
+        instructor:
+          $ref: '#/components/schemas/InstructorSummary'
+        category:
+          $ref: '#/components/schemas/CategorySummary'
+        lessonCount:
+          type: integer
+          minimum: 0
+        enrollmentCount:
+          type: integer
+          minimum: 0
+        publishedAt:
+          type: [string, 'null']
+          format: date-time
+
+    CourseDetail:
+      allOf:
+        - $ref: '#/components/schemas/Course'
+        - type: object
+          properties:
+            learningOutcomes:
+              type: array
+              items:
+                type: string
+            prerequisites:
+              type: array
+              items:
+                type: string
+            lessons:
+              type: array
+              items:
+                $ref: '#/components/schemas/LessonSummary'
+
+    LessonSummary:
+      type: object
+      required: [id, title, position, contentType, durationSeconds, isPreview]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        position:
+          type: integer
+          minimum: 1
+        contentType:
+          type: string
+          enum: [video, text, document, audio]
+        durationSeconds:
+          type: integer
+          minimum: 0
+        isPreview:
+          type: boolean
+
+    LessonDetail:
+      allOf:
+        - $ref: '#/components/schemas/LessonSummary'
+        - type: object
+          required: [courseId, content]
+          properties:
+            courseId:
+              type: string
+              format: uuid
+            content:
+              type: object
+              description: Content payload appropriate to the lesson contentType.
+              properties:
+                body:
+                  type: [string, 'null']
+                mediaUrl:
+                  type: [string, 'null']
+                  format: uri
+                resourceUrl:
+                  type: [string, 'null']
+                  format: uri
+
+    EnrollmentStatus:
+      type: string
+      enum: [active, completed, cancelled]
+
+    Enrollment:
+      type: object
+      required: [id, course, status, progressPercent, enrolledAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        course:
+          $ref: '#/components/schemas/Course'
+        status:
+          $ref: '#/components/schemas/EnrollmentStatus'
+        progressPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        enrolledAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: [string, 'null']
+          format: date-time
+
+    CreateEnrollmentRequest:
+      type: object
+      additionalProperties: false
+      required: [courseId]
+      properties:
+        courseId:
+          type: string
+          format: uuid
+
+    LessonProgress:
+      type: object
+      required: [lessonId, status, progressPercent, lastPositionSeconds, updatedAt]
+      properties:
+        lessonId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [not_started, in_progress, completed]
+        progressPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        lastPositionSeconds:
+          type: integer
+          minimum: 0
+        updatedAt:
+          type: string
+          format: date-time
+
+    UpdateLessonProgressRequest:
+      type: object
+      additionalProperties: false
+      required: [status, progressPercent, lastPositionSeconds]
+      properties:
+        status:
+          type: string
+          enum: [in_progress, completed]
+        progressPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        lastPositionSeconds:
+          type: integer
+          minimum: 0
+
+    CourseProgress:
+      type: object
+      required: [enrollmentId, courseId, progressPercent, completedLessons, totalLessons]
+      properties:
+        enrollmentId:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        progressPercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        completedLessons:
+          type: integer
+          minimum: 0
+        totalLessons:
+          type: integer
+          minimum: 0
+
+    QuizOption:
+      type: object
+      required: [id, text]
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+
+    QuizQuestion:
+      type: object
+      required: [id, prompt, questionType, position, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        prompt:
+          type: string
+        questionType:
+          type: string
+          enum: [single_choice, multiple_choice, true_false]
+        position:
+          type: integer
+          minimum: 1
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizOption'
+
+    Quiz:
+      type: object
+      required: [id, courseId, title, passingScore, questions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: [string, 'null']
+        passingScore:
+          type: number
+          minimum: 0
+          maximum: 100
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuizQuestion'
+
+    SubmitQuizAttemptRequest:
+      type: object
+      additionalProperties: false
+      required: [answers]
+      properties:
+        answers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [questionId, selectedOptionIds]
+            properties:
+              questionId:
+                type: string
+                format: uuid
+              selectedOptionIds:
+                type: array
+                uniqueItems: true
+                items:
+                  type: string
+                  format: uuid
+
+    QuizAttemptResult:
+      type: object
+      required: [id, quizId, scorePercent, passed, submittedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        quizId:
+          type: string
+          format: uuid
+        scorePercent:
+          type: number
+          minimum: 0
+          maximum: 100
+        passed:
+          type: boolean
+        submittedAt:
+          type: string
+          format: date-time
+        feedback:
+          type: [string, 'null']
+
+    Certificate:
+      type: object
+      required: [id, courseId, courseTitle, certificateNumber, issuedAt, downloadUrl]
+      properties:
+        id:
+          type: string
+          format: uuid
+        courseId:
+          type: string
+          format: uuid
+        courseTitle:
+          type: string
+        certificateNumber:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
+        downloadUrl:
+          type: string
+          format: uri
+
+    Pagination:
+      type: object
+      required: [page, perPage, totalItems, totalPages]
+      properties:
+        page:
+          type: integer
+          minimum: 1
+        perPage:
+          type: integer
+          minimum: 1
+        totalItems:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+
+    PaginationMeta:
+      type: object
+      required: [pagination]
+      properties:
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    CategoryListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    CourseListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Course'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    LessonListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonSummary'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    EnrollmentListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Enrollment'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    ProgressListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/CourseProgress'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    QuizListResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [id, title, passingScore, questionCount]
+            properties:
+              id:
+                type: string
+                format: uuid
+              title:
+                type: string
+              passingScore:
+                type: number
+                minimum: 0
+                maximum: 100
+              questionCount:
+                type: integer
+                minimum: 0
+
+    CertificateListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/Certificate'
+        meta:
+          $ref: '#/components/schemas/PaginationMeta'
+
+    ErrorDetail:
+      type: object
+      required: [field, message]
+      properties:
+        field:
+          type: string
+        message:
+          type: string
+
+    ErrorObject:
+      type: object
+      required: [code, message, details, requestId]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+        requestId:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: '#/components/schemas/ErrorObject'
+
+  responses:
+    Unauthorized:
+      description: Authentication is missing, invalid, or expired.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: UNAUTHORIZED
+              message: A valid access token is required.
+              details: []
+              requestId: req_01JEXAMPLE0000000000000000
+
+    ValidationError:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: VALIDATION_ERROR
+              message: One or more request fields are invalid.
+              details:
+                - field: email
+                  message: Enter a valid email address.
+              requestId: req_01JEXAMPLE0000000000000000
+
+    NotFound:
+      description: The requested resource does not exist or is not visible to the caller.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: RESOURCE_NOT_FOUND
+              message: The requested resource was not found.
+              details: []
+              requestId: req_01JEXAMPLE0000000000000000
+
+    ServiceUnavailable:
+      description: The service or a required dependency is temporarily unavailable.
+      headers:
+        Retry-After:
+          description: Number of seconds to wait before retrying, when known.
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+          example:
+            error:
+              code: SERVICE_UNAVAILABLE
+              message: The service is temporarily unavailable.
+              details: []
+              requestId: req_01JEXAMPLE0000000000000000
