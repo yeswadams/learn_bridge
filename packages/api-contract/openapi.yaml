@@ -1,5 +1,39 @@
-openapi: 3.0.3
+openapi: 3.1.0
 info:
-  title: LearnBridge BFF Mobile API
-  version: 0.1.0
-paths: {}
+  title: LMS Mobile App
+  description: A cross platform LMS mobile app.
+  termsOfService: https://learnbridge.com
+  contact:
+    name: API Support
+    url: https://yeswadams.framer.wiki
+    email: yeswaadams73+dev@gmail.com
+  license:
+    name: Apache 2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0.html
+  version: 1.0.1
+servers:
+  - url: '{protocol}://{username}.localhost:{port}/{basePath}'
+    description: Development server
+    variables:
+      protocol:
+        enum:
+          - http
+          - https
+        default: http
+      username:
+        default: demo
+        description: Tenant or user subdomain assigned by service provider
+      port:
+        enum:
+          - '4010'
+          - '5000'
+          - '8443'
+          - '443'
+        default: '4010'
+        description: 4010 for Stoplight Prism, 5000 for Flask
+      basePath:
+        default: v1
+        description: API version prefix
+paths: {
+
+}
