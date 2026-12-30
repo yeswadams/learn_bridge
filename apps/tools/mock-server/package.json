@@ -1,0 +1,13 @@
+
+{
+  "name": "@learnbridge/mock-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local OpenAPI mock server for LearnBridge",
+  "scripts": {
+    "mock": "prism mock ../../../packages/api-contract/openapi.yaml --host 0.0.0.0 --port 4010"
+  },
+  "devDependencies": {
+    "@stoplight/prism-cli": "5.16.0"
+  }
+}

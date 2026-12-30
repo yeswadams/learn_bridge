@@ -1,7 +1,7 @@
 name: bff-mobile
 on:
   push:
-    paths: ['services/bff-mobile/**', '.github/workflows/bff-mobile.yml']
+    paths: ['services/bff-mobile/**', '.github/workflows/bff-mobile.yaml']
   pull_request:
     paths: ['services/bff-mobile/**']
 jobs:

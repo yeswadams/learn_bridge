@@ -10,7 +10,6 @@ class OnboardingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Home Screen')),
       backgroundColor: const Color(0xFF121212),
       body: SafeArea(
         child: Padding(
