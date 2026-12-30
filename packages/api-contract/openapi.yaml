@@ -1,23 +1,24 @@
 openapi: 3.1.0
 
 info:
-  title: LMS Mobile App
-  version: 1.0.1
+  title: LearnBridge API
+  version: 1.0.0
+  summary: API for the LearnBridge learning management platform.
   description: |
-    Contract for the LearnBridge mobile application supporting clients.
+    Contract for the LearnBridge mobile application and supporting clients.
 
-    The api uses JSON over HTTPS, bearer JWT authentication, IS) 8601 timestamps,
+    The API uses JSON over HTTPS, bearer JWT authentication, ISO 8601 timestamps,
     UUID resource identifiers, and consistent success and error response envelopes.
 
     This specification is the contract for client and server implementation.
     Production readiness still requires validating the contract against the
-    implemented business rules, security policies, deployment topology and
+    implemented business rules, security policies, deployment topology, and
     operational requirements.
   termsOfService: https://learnbridge.com/terms
   contact:
     name: LearnBridge API Support
-    url: https://yeswadams.framer.wiki
-    email: yeswaadams73+dev@gmail.com
+    url: https://learnbridge.com/support
+    email: support@learnbridge.com
   license:
     name: Apache 2.0
     url: https://www.apache.org/licenses/LICENSE-2.0.html
@@ -31,6 +32,8 @@ servers:
     description: Production API
 
 tags:
+  - name: System
+    description: Service health and operational status.
   - name: Authentication
     description: Account registration, sign-in, token lifecycle, and sign-out.
   - name: Profile
@@ -1509,4 +1512,3 @@ components:
               message: The service is temporarily unavailable.
               details: []
               requestId: req_01JEXAMPLE0000000000000000
-
