@@ -107,11 +107,10 @@ class ApiClient {
     }
 
     try {
-      final streamedResponse = await _httpClient
-          .send(request)
-          .timeout(_timeout);
-
-      final response = await http.Response.fromStream(streamedResponse);
+      final response = await _httpClient
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(_timeout);
 
       return _handleResponse(response);
     } on TimeoutException {
