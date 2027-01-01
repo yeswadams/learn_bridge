@@ -124,31 +124,32 @@ void main() {
       );
     });
 
-    test('throws a timeout exception when the request exceeds timeout', () async {
-      final mockClient = MockClient((request) async {
-        await Future.delayed(const Duration(milliseconds: 100));
-        return http.Response('{}', 200);
-      });
+    test(
+      'throws a timeout exception when the request exceeds timeout',
+      () async {
+        final mockClient = MockClient((request) async {
+          await Future.delayed(const Duration(milliseconds: 100));
+          return http.Response('{}', 200);
+        });
 
-      apiClient = ApiClient(
-          config: ApiConfig(
-              baseUrl: Uri.parse('http://localhost:4010'),
-          ),
+        apiClient = ApiClient(
+          config: ApiConfig(baseUrl: Uri.parse('http://localhost:4010')),
           httpClient: mockClient,
           timeout: const Duration(milliseconds: 10),
-      );
+        );
 
-      expect(
+        expect(
           () => apiClient.get('/health'),
-        throwsA(
-          isA<ApiException>().having(
+          throwsA(
+            isA<ApiException>().having(
               (error) => error.type,
               'type',
               ApiExceptionType.timeout,
-          )
-        )
-      );
-    });
+            ),
+          ),
+        );
+      },
+    );
 
     test('doe not close an injected HTTP client', () async {
       final mockClient = MockClient((request) async {
@@ -156,10 +157,8 @@ void main() {
       });
 
       apiClient = ApiClient(
-          config: ApiConfig(
-              baseUrl: Uri.parse('http://localhost:4010'),
-          ),
-          httpClient: mockClient
+        config: ApiConfig(baseUrl: Uri.parse('http://localhost:4010')),
+        httpClient: mockClient,
       );
 
       apiClient.close();

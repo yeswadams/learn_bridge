@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -12,10 +11,10 @@ class ApiClient {
     required ApiConfig config,
     http.Client? httpClient,
     Duration timeout = const Duration(seconds: 30),
-  })  : _config = config,
-        _httpClient = httpClient ?? http.Client(),
-        _ownsClient = httpClient == null,
-        _timeout = timeout;
+  }) : _config = config,
+       _httpClient = httpClient ?? http.Client(),
+       _ownsClient = httpClient == null,
+       _timeout = timeout;
 
   final ApiConfig _config;
   final http.Client _httpClient;
@@ -23,10 +22,10 @@ class ApiClient {
   final Duration _timeout;
 
   Future<Object?> get(
-      String path, {
-        Map<String, String>? queryParameters,
-        Map<String, String>? headers,
-      }) {
+    String path, {
+    Map<String, String>? queryParameters,
+    Map<String, String>? headers,
+  }) {
     return _request(
       'GET',
       path,
@@ -36,62 +35,40 @@ class ApiClient {
   }
 
   Future<Object?> post(
-      String path, {
-        Object? body,
-        Map<String, String>? headers,
-      }) {
-    return _request(
-      'POST',
-      path,
-      body: body,
-      headers: headers,
-    );
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) {
+    return _request('POST', path, body: body, headers: headers);
   }
 
   Future<Object?> put(
-      String path, {
-        Object? body,
-        Map<String, String>? headers,
-      }) {
-    return _request(
-      'PUT',
-      path,
-      body: body,
-      headers: headers,
-    );
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) {
+    return _request('PUT', path, body: body, headers: headers);
   }
 
   Future<Object?> patch(
-      String path, {
-        Object? body,
-        Map<String, String>? headers,
-      }) {
-    return _request(
-      'PATCH',
-      path,
-      body: body,
-      headers: headers,
-    );
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) {
+    return _request('PATCH', path, body: body, headers: headers);
   }
 
-  Future<Object?> delete(
-      String path, {
-        Map<String, String>? headers,
-      }) {
-    return _request(
-      'DELETE',
-      path,
-      headers: headers,
-    );
+  Future<Object?> delete(String path, {Map<String, String>? headers}) {
+    return _request('DELETE', path, headers: headers);
   }
 
   Future<Object?> _request(
-      String method,
-      String path, {
-        Object? body,
-        Map<String, String>? queryParameters,
-        Map<String, String>? headers,
-      }) async {
+    String method,
+    String path, {
+    Object? body,
+    Map<String, String>? queryParameters,
+    Map<String, String>? headers,
+  }) async {
     final uri = _buildUri(path, queryParameters);
 
     final request = http.Request(method, uri);
@@ -108,9 +85,9 @@ class ApiClient {
 
     try {
       final response = await _httpClient
-        .send(request)
-        .then(http.Response.fromStream)
-        .timeout(_timeout);
+          .send(request)
+          .then(http.Response.fromStream)
+          .timeout(_timeout);
 
       return _handleResponse(response);
     } on TimeoutException {
@@ -126,13 +103,8 @@ class ApiClient {
     }
   }
 
-  Uri _buildUri(
-      String path,
-      Map<String, String>? queryParameters,
-      ) {
-    final normalizedPath = path.startsWith('/')
-        ? path.substring(1)
-        : path;
+  Uri _buildUri(String path, Map<String, String>? queryParameters) {
+    final normalizedPath = path.startsWith('/') ? path.substring(1) : path;
 
     final basePath = _config.baseUrl.path;
 
@@ -156,8 +128,7 @@ class ApiClient {
       try {
         decodedBody = jsonDecode(responseBody);
       } on FormatException {
-        if (response.statusCode >= 200 &&
-            response.statusCode < 300) {
+        if (response.statusCode >= 200 && response.statusCode < 300) {
           throw const ApiException(
             message: 'The server returned invalid JSON.',
             type: ApiExceptionType.parsing,
@@ -168,8 +139,7 @@ class ApiClient {
       }
     }
 
-    if (response.statusCode >= 200 &&
-        response.statusCode < 300) {
+    if (response.statusCode >= 200 && response.statusCode < 300) {
       return decodedBody;
     }
 
